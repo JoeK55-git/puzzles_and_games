@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>King's Takuzu</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div class="page-shell">
+      <main class="app-layout">
+        <section id="game" aria-labelledby="game-title">
+          <header class="game-header">
+            <div>
+              <div class="game-kicker">
+                <a class="home-button" href="index.html">Home</a>
+                <p class="eyebrow">Logic puzzle</p>
+              </div>
+              <h1 id="game-title">King's Takuzu</h1>
+            </div>
+            <p id="elapsed-time" role="timer" aria-live="off">Time: 00:00</p>
+          </header>
+          <section class="rules" aria-labelledby="rules-title">
+            <h2 id="rules-title">How to play</h2>
+            <ol>
+              <li>Each row and column must contain an equal number of white and black dots.</li>
+              <li>You cannot have 3 consecutive dots of the same colour.</li>
+              <li>Each row and column must be unique.</li>
+            </ol>
+          </section>
+          <div class="game-controls">
+            <div id="grid-size-choice" class="game-control">
+              <label for="grid-size">Grid size</label>
+              <select id="grid-size" name="grid-size">
+                <option value="6" selected>6 × 6</option>
+                <option value="8">8 × 8</option>
+                <option value="10">10 × 10</option>
+              </select>
+            </div>
+            <div class="game-control">
+              <span class="control-label">Difficulty</span>
+              <div id="difficulty-choices" role="group" aria-label="Choose puzzle difficulty">
+                <button type="button" data-difficulty="Normal" aria-pressed="false">Normal</button>
+                <button type="button" data-difficulty="Hard" aria-pressed="false">Hard</button>
+              </div>
+            </div>
+          </div>
+          <div id="dot-grid" aria-label="Puzzle board" hidden></div>
+        </section>
+        <aside id="leaderboard" aria-labelledby="leaderboard-title">
+          <header class="leaderboard-header">
+            <span aria-hidden="true"></span>
+            <h2 id="leaderboard-title">Leaderboard</h2>
+            <button id="leaderboard-clear" type="button" aria-label="Clear leaderboard">
+              Clear
+            </button>
+          </header>
+          <div id="leaderboard-filters">
+            <label>
+              <span>Size</span>
+              <select id="leaderboard-size" aria-label="Filter leaderboard by grid size">
+                <option value="all">All</option>
+                <option value="6">6 × 6</option>
+                <option value="8">8 × 8</option>
+                <option value="10">10 × 10</option>
+              </select>
+            </label>
+            <label>
+              <span>Difficulty</span>
+              <select id="leaderboard-difficulty" aria-label="Filter leaderboard by difficulty">
+                <option value="all">All</option>
+                <option value="Normal">Normal</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </label>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Grid</th>
+                <th scope="col">Difficulty</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-entries"></tbody>
+          </table>
+          <p id="leaderboard-status" role="status" aria-live="polite"></p>
+        </aside>
+      </main>
+    </div>
+    <script src="solver.js"></script>
+    <script src="generator.js"></script>
+    <script src="difficulty.js"></script>
+    <script src="play.js"></script>
+    <script src="leaderboard.js"></script>
+  </body>
+</html>
