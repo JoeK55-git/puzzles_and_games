@@ -14,17 +14,234 @@
           <p class="eyebrow">Strategy board game</p>
           <h1 id="hnefatafl-title">Hnefatafl (Viking Chess)</h1>
         </div>
-        <p class="hnefatafl-note">Starting position</p>
+        <p id="hnefatafl-turn" class="hnefatafl-note" aria-live="polite">Dark to move</p>
       </header>
-      <section aria-labelledby="hnefatafl-title">
-        <div
-          id="hnefatafl-board"
-          class="hnefatafl-board"
-          role="grid"
-          aria-label="11 by 11 Hnefatafl starting board"
-        ></div>
-      </section>
+      <div class="hnefatafl-layout">
+        <section class="hnefatafl-board-panel" aria-label="Game board">
+          <div class="hnefatafl-board-row">
+            <div class="hnefatafl-play-area">
+              <div class="hnefatafl-board-wrap">
+                <div
+                  id="hnefatafl-board"
+                  class="hnefatafl-board"
+                  role="grid"
+                  aria-label="11 by 11 Hnefatafl game board"
+                ></div>
+                <div
+                  id="hnefatafl-start-overlay"
+                  class="hnefatafl-start-overlay"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="hnefatafl-start-title"
+                >
+                  <div id="hnefatafl-start-options">
+                    <h2 id="hnefatafl-start-title">Choose a game mode</h2>
+                    <button id="hnefatafl-local-start" type="button">Local 2 Player</button>
+                    <button id="hnefatafl-cpu-choice" type="button">Play vs CPU</button>
+                  </div>
+                  <div id="hnefatafl-cpu-difficulty-choice" hidden>
+                    <h2 id="hnefatafl-cpu-difficulty-title">Choose CPU difficulty</h2>
+                    <p id="hnefatafl-cpu-side-message"></p>
+                    <div class="hnefatafl-difficulty-options" role="group" aria-label="CPU difficulty">
+                      <button id="hnefatafl-cpu-easy" type="button">
+                        <span>Easy</span>
+                      </button>
+                      <button id="hnefatafl-cpu-medium" type="button">
+                        <span>Medium</span>
+                      </button>
+                      <button id="hnefatafl-cpu-hard" type="button">
+                        <span>Hard</span>
+                      </button>
+                    </div>
+                    <button id="hnefatafl-cpu-back" type="button">Back</button>
+                  </div>
+                </div>
+                <div
+                  id="hnefatafl-game-over"
+                  class="hnefatafl-game-over"
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="hnefatafl-winner"
+                  hidden
+                >
+                  <p id="hnefatafl-winner"></p>
+                  <button id="hnefatafl-reset" type="button">Reset board</button>
+                </div>
+              </div>
+              <p id="hnefatafl-message" class="hnefatafl-message" role="status" aria-live="polite">
+                Select a dark piece, then choose its destination.
+              </p>
+              <div class="hnefatafl-capture-counts" aria-label="Captured pieces">
+                <div
+                  id="dark-captures"
+                  class="hnefatafl-capture-counter hnefatafl-captured-dark"
+                  aria-label="Dark pieces taken: 0"
+                >
+                  <span>Dark pieces taken</span>
+                  <strong id="dark-capture-count">x0</strong>
+                </div>
+                <div
+                  id="light-captures"
+                  class="hnefatafl-capture-counter hnefatafl-captured-light"
+                  aria-label="White pieces taken: 0"
+                >
+                  <span>White pieces taken</span>
+                  <strong id="light-capture-count">x0</strong>
+                </div>
+              </div>
+            </div>
+            <div class="hnefatafl-board-controls" aria-label="Game history">
+              <button
+                id="hnefatafl-rewind"
+                type="button"
+                aria-label="Rewind one move"
+                title="Rewind one move"
+                disabled
+              >
+                <span aria-hidden="true">&#8630;</span>
+              </button>
+              <button
+                id="hnefatafl-forward"
+                type="button"
+                aria-label="Forward one move"
+                title="Forward one move"
+                disabled
+              >
+                <span aria-hidden="true">&#8594;</span>
+              </button>
+              <button
+                id="hnefatafl-return-live"
+                type="button"
+                aria-label="Return to live game"
+                title="Return to live game"
+                hidden
+              >
+                Live
+              </button>
+            </div>
+          </div>
+        </section>
+        <aside class="hnefatafl-rules" aria-labelledby="hnefatafl-rules-title">
+          <h2 id="hnefatafl-rules-title">Rules</h2>
+
+          <section class="hnefatafl-rule-group" aria-labelledby="movement-title">
+            <h3 id="movement-title">Movement</h3>
+            <ul>
+              <li>All pieces move like chess rooks, any distance along vertical or horizontal lines.</li>
+              <li>Only the king may land on hashed squares, but any piece may move over them.</li>
+            </ul>
+          </section>
+
+          <section class="hnefatafl-rule-group" aria-labelledby="objectives-title">
+            <h3 id="objectives-title">Objectives</h3>
+            <ul>
+              <li>The light team wins by moving the king to any corner square.</li>
+              <li>The dark team wins by capturing the king.</li>
+              <li>The dark team always moves first.</li>
+            </ul>
+          </section>
+
+          <section class="hnefatafl-rule-group" aria-labelledby="capturing-title">
+            <h3 id="capturing-title">Capturing</h3>
+            <ul>
+              <li>Capture a piece by sandwiching it between two opposing pieces on opposite sides.</li>
+              <li>A piece that moves between two enemy pieces is not captured by that move.</li>
+              <li>Hashed squares can act as a capturing side in a sandwich.</li>
+              <li>
+                Dark captures the king with dark pieces on three sides and a hashed square on the
+                fourth, or dark pieces on all four sides.
+              </li>
+            </ul>
+
+            <figure class="hnefatafl-capture-example">
+              <svg
+                viewBox="0 0 284 72"
+                role="img"
+                aria-labelledby="capture-example-title capture-example-description"
+              >
+                <title id="capture-example-title">A sandwich capture</title>
+                <desc id="capture-example-description">
+                  Before: a dark piece moves left between another dark piece and a light piece.
+                  After: the light piece is captured.
+                </desc>
+                <defs>
+                  <marker
+                    id="capture-move-arrow"
+                    markerWidth="6"
+                    markerHeight="6"
+                    refX="5"
+                    refY="3"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#52617a"></path>
+                  </marker>
+                </defs>
+                <text x="10" y="12">BEFORE</text>
+                <text x="184" y="12">AFTER</text>
+                <path d="M73 25 H56" marker-end="url(#capture-move-arrow)"></path>
+                <path d="M108 43 H173" marker-end="url(#capture-move-arrow)"></path>
+                <g class="diagram-squares">
+                  <path d="M10 32 H100 M10 50 H100 M10 32 V50 M28 32 V50 M46 32 V50 M64 32 V50 M82 32 V50 M100 32 V50"></path>
+                  <path d="M184 32 H274 M184 50 H274 M184 32 V50 M202 32 V50 M220 32 V50 M238 32 V50 M256 32 V50 M274 32 V50"></path>
+                </g>
+                <g class="diagram-pieces">
+                  <circle class="diagram-dark-piece" cx="19" cy="41" r="6"></circle>
+                  <circle class="diagram-light-piece" cx="37" cy="41" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="73" cy="41" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="193" cy="41" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="229" cy="41" r="6"></circle>
+                </g>
+              </svg>
+              <figcaption>Dark moves in; the light piece is captured.</figcaption>
+            </figure>
+
+            <figure class="hnefatafl-capture-example">
+              <svg
+                viewBox="0 0 284 90"
+                role="img"
+                aria-labelledby="uncaptured-example-title uncaptured-example-description"
+              >
+                <title id="uncaptured-example-title">Moving between enemy pieces is safe</title>
+                <desc id="uncaptured-example-description">
+                  A light piece moves straight up from the row below into the gap between two dark
+                  pieces. It remains on the board because it moved into that position.
+                </desc>
+                <defs>
+                  <marker
+                    id="uncaptured-move-arrow"
+                    markerWidth="6"
+                    markerHeight="6"
+                    refX="5"
+                    refY="3"
+                    orient="auto"
+                  >
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#52617a"></path>
+                  </marker>
+                </defs>
+                <text x="10" y="12">BEFORE</text>
+                <text x="184" y="12">AFTER</text>
+                <path d="M37 53 V47" marker-end="url(#uncaptured-move-arrow)"></path>
+                <path d="M74 50 H173" marker-end="url(#uncaptured-move-arrow)"></path>
+                <g class="diagram-squares">
+                  <path d="M10 32 H64 M10 50 H64 M10 68 H64 M10 32 V68 M28 32 V68 M46 32 V68 M64 32 V68"></path>
+                  <path d="M184 32 H238 M184 50 H238 M184 68 H238 M184 32 V68 M202 32 V68 M220 32 V68 M238 32 V68"></path>
+                </g>
+                <g class="diagram-pieces">
+                  <circle class="diagram-dark-piece" cx="19" cy="41" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="55" cy="41" r="6"></circle>
+                  <circle class="diagram-light-piece" cx="37" cy="59" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="193" cy="41" r="6"></circle>
+                  <circle class="diagram-light-piece" cx="211" cy="41" r="6"></circle>
+                  <circle class="diagram-dark-piece" cx="229" cy="41" r="6"></circle>
+                </g>
+              </svg>
+              <figcaption>Light moves up from the row below and is not captured.</figcaption>
+            </figure>
+          </section>
+        </aside>
+      </div>
     </main>
+    <script src="VikingCPU.js"></script>
     <script src="hnefatafl.js"></script>
   </body>
 </html>
