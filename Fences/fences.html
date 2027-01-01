@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fences</title>
+    <link rel="stylesheet" href="../Main/style.css">
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="game-header">
+        <div>
+          <div class="game-kicker">
+            <a class="home-button" href="../Main/index.html">Home</a>
+            <p class="eyebrow">Game in development</p>
+          </div>
+          <h1 id="fences-title">Fences</h1>
+        </div>
+      </header>
+      <section id="fences-game" aria-labelledby="fences-title">
+        <label class="fences-difficulty-label" for="fences-difficulty">Difficulty</label>
+        <select id="fences-difficulty">
+          <option value="normal">Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+        <div id="fences-board" class="fences-board"></div>
+        <p id="fences-status" role="status" aria-live="polite">
+          Generating a new puzzle...
+        </p>
+      </section>
+    </main>
+    <script src="fences_solver.js"></script>
+    <script src="fences_gen.js"></script>
+    <script src="fences.js"></script>
+  </body>
+</html>
