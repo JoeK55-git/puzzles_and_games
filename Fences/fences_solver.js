@@ -97,10 +97,10 @@
       .filter((constraint) => constraint.target !== null);
   }
 
-  function propagate(assignments, clueConstraints, vertexEdges) {
+  function propagate(assignments, clueConstraints, vertexEdges, onAssignment) {
     let changed = true;
 
-    function assign(edge, value) {
+    function assign(edge, value, method) {
       if (assignments[edge] === value) {
         return true;
       }
@@ -109,6 +109,7 @@
       }
       assignments[edge] = value;
       changed = true;
+      if (onAssignment) onAssignment(edge, value, method);
       return true;
     }
 
@@ -127,12 +128,24 @@
           return false;
         }
         if (filled === constraint.target) {
+          const method =
+            constraint.target === 0
+              ? "E1"
+              : "Clue completion";
           for (const edge of unknown) {
-            if (!assign(edge, 0)) return false;
+            if (!assign(edge, 0, method)) return false;
           }
         } else if (filled + unknown.length === constraint.target) {
+          const method =
+            constraint.target === 1
+              ? "E2"
+              : constraint.target === 2
+                ? "E3"
+                : constraint.target === 3
+                  ? "E4 (square)"
+                  : "Clue rule";
           for (const edge of unknown) {
-            if (!assign(edge, 1)) return false;
+            if (!assign(edge, 1, method)) return false;
           }
         }
       }
@@ -149,11 +162,12 @@
           return false;
         }
         if (filled === 2 || (filled === 0 && unknown.length === 1)) {
+          const method = filled === 2 ? "E4 (dot)" : "E6";
           for (const edge of unknown) {
-            if (!assign(edge, 0)) return false;
+            if (!assign(edge, 0, method)) return false;
           }
         } else if (filled === 1 && unknown.length === 1) {
-          if (!assign(unknown[0], 1)) return false;
+          if (!assign(unknown[0], 1, "E5")) return false;
         }
       }
     }
@@ -376,10 +390,15 @@
         return { changed: false, consistent: false };
       }
 
+      const firstUnknownEdge = assignments.indexOf(-1);
       for (let edge = 0; edge < assignments.length; edge += 1) {
         if (assignments[edge] === -1) assignments[edge] = 0;
       }
-      return { changed: true, consistent: true };
+      return {
+        changed: true,
+        consistent: true,
+        deduction: { edge: firstUnknownEdge, value: 0, method: "M1" }
+      };
     }
 
     for (let edge = 0; edge < assignments.length; edge += 1) {
@@ -413,17 +432,24 @@
           constraint.target
       );
 
+      let method;
       if (outsideFilled || !satisfiesClues) {
         assignments[edge] = 0;
+        method = "M1";
       } else {
         assignments[edge] = 1;
+        method = "Loop completion";
         for (let otherEdge = 0; otherEdge < assignments.length; otherEdge += 1) {
           if (assignments[otherEdge] === -1 && !cycleEdges.has(otherEdge)) {
             assignments[otherEdge] = 0;
           }
         }
       }
-      return { changed: true, consistent: true };
+      return {
+        changed: true,
+        consistent: true,
+        deduction: { edge, value: assignments[edge], method }
+      };
     }
 
     return { changed: false, consistent: true };
@@ -440,7 +466,9 @@
       }
     }
 
-    const scopes = cells.map((cell) => [cell.index]);
+    const scopes = cells
+      .filter((cell) => mode === "hard" || cell.value !== 2)
+      .map((cell) => [cell.index]);
     for (let first = 0; first < cells.length; first += 1) {
       for (let second = first + 1; second < cells.length; second += 1) {
         const left = cells[first];
@@ -451,7 +479,7 @@
         ) {
           continue;
         }
-        if (mode === "normal" && (left.value === 2 || right.value === 2)) {
+        if (mode === "normal" && (left.value !== 3 || right.value !== 3)) {
           continue;
         }
         scopes.push([left.index, right.index]);
@@ -543,16 +571,128 @@
     return { consistent: true, deductions };
   }
 
+  function hasOutsideCornerXs(cell, assignments, topology) {
+    const cellEdges = new Set(topology.cellEdges[cell]);
+    const vertices = new Set();
+    for (const edge of cellEdges) {
+      for (const vertex of topology.edgeVertices[edge]) vertices.add(vertex);
+    }
+
+    return Array.from(vertices).some((vertex) =>
+      topology.vertexEdges[vertex]
+        .filter((edge) => !cellEdges.has(edge))
+        .every((edge) => assignments[edge] === 0)
+    );
+  }
+
+  function hasOutsideLineAndXAtCorner(cell, assignments, topology) {
+    const cellEdges = new Set(topology.cellEdges[cell]);
+    const vertices = new Set();
+    for (const edge of cellEdges) {
+      for (const vertex of topology.edgeVertices[edge]) vertices.add(vertex);
+    }
+
+    return Array.from(vertices).some((vertex) => {
+      const outsideEdges = topology.vertexEdges[vertex].filter((edge) => !cellEdges.has(edge));
+      const missingOutsideEdges = 2 - outsideEdges.length;
+      const outsideXs =
+        missingOutsideEdges + outsideEdges.filter((edge) => assignments[edge] === 0).length;
+      const outsideLines = outsideEdges.filter((edge) => assignments[edge] === 1).length;
+      return outsideXs === 1 && outsideLines === 1;
+    });
+  }
+
+  function countLinesAroundCell(cell, assignments, topology) {
+    const edges = new Set(topology.cellEdges[cell]);
+    for (const edge of topology.cellEdges[cell]) {
+      for (const vertex of topology.edgeVertices[edge]) {
+        for (const adjacentEdge of topology.vertexEdges[vertex]) edges.add(adjacentEdge);
+      }
+    }
+    return Array.from(edges).filter((edge) => assignments[edge] === 1).length;
+  }
+
+  function isConstrainedTwoCornerPattern(cell, assignments, topology) {
+    const cellEdges = new Set(topology.cellEdges[cell]);
+    const vertices = new Set();
+    for (const edge of cellEdges) {
+      for (const vertex of topology.edgeVertices[edge]) vertices.add(vertex);
+    }
+
+    return Array.from(vertices).some((vertex) => {
+      const outsideEdges = topology.vertexEdges[vertex].filter((edge) => !cellEdges.has(edge));
+      if (!outsideEdges.every((edge) => assignments[edge] === 0)) return false;
+      return Array.from(cellEdges).some(
+        (edge) =>
+          topology.edgeVertices[edge].includes(vertex) && assignments[edge] === 0
+      );
+    });
+  }
+
+  function getSingleCluePatternMethod(cell, clue, assignments, topology) {
+    const lines = countLinesAroundCell(cell, assignments, topology);
+    if (clue === 1) {
+      if (hasOutsideCornerXs(cell, assignments, topology)) return "M2";
+      if (lines === 0) return "H4";
+      return hasOutsideLineAndXAtCorner(cell, assignments, topology) ? "H5" : "H6";
+    }
+    if (clue === 2) {
+      if (isConstrainedTwoCornerPattern(cell, assignments, topology)) return "H1";
+      return lines > 0 ? "V3" : "V2";
+    }
+    if (clue === 3) {
+      if (hasOutsideCornerXs(cell, assignments, topology)) return "M3";
+      return lines > 0 ? "V1" : "Local pattern";
+    }
+    return "Local pattern";
+  }
+
+  function getPatternMethod(scope, clues, assignments, topology) {
+    const size = clues.length;
+    const values = scope.map((cell) => clues[Math.floor(cell / size)][cell % size]);
+    if (scope.length === 1) {
+      return getSingleCluePatternMethod(scope[0], values[0], assignments, topology);
+    }
+
+    const [firstCell, secondCell] = scope;
+    const firstRow = Math.floor(firstCell / size);
+    const firstColumn = firstCell % size;
+    const secondRow = Math.floor(secondCell / size);
+    const secondColumn = secondCell % size;
+    const rowDistance = Math.abs(firstRow - secondRow);
+    const columnDistance = Math.abs(firstColumn - secondColumn);
+    const sideAdjacent = rowDistance + columnDistance === 1;
+    const diagonal = rowDistance === 1 && columnDistance === 1;
+    const sortedValues = values.slice().sort();
+
+    if (sideAdjacent && sortedValues[0] === 1 && sortedValues[1] === 1) return "H3";
+    if (sideAdjacent && sortedValues[0] === 1 && sortedValues[1] === 3) return "H2";
+    if (sideAdjacent && sortedValues[0] === 3 && sortedValues[1] === 3) return "M5";
+    if (diagonal && sortedValues[0] === 3 && sortedValues[1] === 3) return "M4";
+    if (diagonal && sortedValues[0] === 2 && sortedValues[1] === 3) return "V4";
+
+    const twoCell = values[0] === 2 ? firstCell : values[1] === 2 ? secondCell : null;
+    if (twoCell !== null) {
+      const twoValue = clues[Math.floor(twoCell / size)][twoCell % size];
+      return getSingleCluePatternMethod(twoCell, twoValue, assignments, topology);
+    }
+    return "Local pattern";
+  }
+
   function applyPatternDeductions(clues, mode, assignments, topology) {
     for (const scope of getPatternScopes(clues, mode)) {
       const result = findLocalPatternDeductions(scope, clues, assignments, topology);
       if (!result.consistent) return { changed: false, consistent: false };
       if (result.deductions.length === 0) continue;
 
+      const method = getPatternMethod(scope, clues, assignments, topology);
+      if (mode === "normal" && !["M2", "M3", "M4", "M5"].includes(method)) {
+        continue;
+      }
       for (const deduction of result.deductions) {
         assignments[deduction.edge] = deduction.value;
       }
-      return { changed: true, consistent: true };
+      return { changed: true, consistent: true, deductions: result.deductions, method };
     }
 
     return { changed: false, consistent: true };
@@ -590,6 +730,49 @@
       if (!patternResult.consistent) return false;
       if (!patternResult.changed) return false;
     }
+  }
+
+  function getNextDeduction(clues, mode = "normal", currentEdgeStates) {
+    validateMode(mode);
+    const size = validateClues(clues);
+    const topology = createTopology(size);
+    const edgeCount = topology.edgeEndpoints.length;
+    const states = currentEdgeStates || new Array(edgeCount).fill(0);
+    if (!Array.isArray(states) || states.length !== edgeCount) {
+      throw new Error("Current Fences edge states do not match the puzzle size.");
+    }
+
+    const assignments = states.map((state) => {
+      if (state === 0) return -1;
+      if (state === 1) return 1;
+      if (state === 2) return 0;
+      throw new Error("Fences edge states must be empty, line, or X.");
+    });
+    const clueConstraints = createClueConstraints(clues, topology);
+    let deduction = null;
+
+    if (
+      !propagate(assignments, clueConstraints, topology.vertexEdges, (edge, value, method) => {
+        if (deduction === null) deduction = { edge, value, method };
+      }) ||
+      !isPotentiallyConnected(assignments, topology)
+    ) {
+      return null;
+    }
+    if (deduction) return deduction;
+    if (assignments.every((value) => value !== -1)) return null;
+
+    const loopResult = applyClosedLoopRule(assignments, clueConstraints, topology);
+    if (!loopResult.consistent) return null;
+    if (loopResult.deduction) return loopResult.deduction;
+
+    const patternResult = applyPatternDeductions(clues, mode, assignments, topology);
+    if (!patternResult.consistent) return null;
+    if (patternResult.deductions && patternResult.deductions.length > 0) {
+      const firstDeduction = patternResult.deductions[0];
+      return { edge: firstDeduction.edge, value: firstDeduction.value, method: patternResult.method };
+    }
+    return null;
   }
 
   function shuffle(values) {
@@ -635,5 +818,10 @@
     return remainingClues === targetClueCount ? clues : null;
   }
 
-  window.FencesSolver = { canSolveByDeduction, countSolutions, createPuzzle };
+  window.FencesSolver = {
+    canSolveByDeduction,
+    countSolutions,
+    createPuzzle,
+    getNextDeduction
+  };
 })();

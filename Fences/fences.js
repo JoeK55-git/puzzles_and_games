@@ -5,9 +5,20 @@
   const boardContainer = document.getElementById("fences-board");
   const statusElement = document.getElementById("fences-status");
   const difficultySelect = document.getElementById("fences-difficulty");
+  const hintButton = document.getElementById("fences-hint-button");
+  const newPuzzleButton = document.getElementById("fences-new-puzzle-button");
+  const instructions =
+    "Tap between dots to cycle from no mark, to a black line, to a red X, then back to no mark. Numbers show the required filled edges.";
+  let activePuzzle = null;
 
-  if (!boardContainer || !statusElement || !difficultySelect) {
-    throw new Error("Fences board elements were not found.");
+  if (
+    !boardContainer ||
+    !statusElement ||
+    !difficultySelect ||
+    !hintButton ||
+    !newPuzzleButton
+  ) {
+    throw new Error("Fences game elements were not found.");
   }
 
   if (!window.FencesGenerator) {
@@ -43,6 +54,32 @@
     mark.appendChild(secondStroke);
     layer.appendChild(mark);
 
+    const hintLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    hintLine.setAttribute("class", "fences-hint-line");
+    hintLine.setAttribute("x1", String(x1));
+    hintLine.setAttribute("y1", String(y1));
+    hintLine.setAttribute("x2", String(x2));
+    hintLine.setAttribute("y2", String(y2));
+    hintLine.setAttribute("visibility", "hidden");
+    layer.appendChild(hintLine);
+
+    const hintMark = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    hintMark.setAttribute("class", "fences-hint-mark");
+    hintMark.setAttribute("visibility", "hidden");
+    const hintFirstStroke = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    hintFirstStroke.setAttribute("x1", String(centerX - 3));
+    hintFirstStroke.setAttribute("y1", String(centerY - 3));
+    hintFirstStroke.setAttribute("x2", String(centerX + 3));
+    hintFirstStroke.setAttribute("y2", String(centerY + 3));
+    const hintSecondStroke = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    hintSecondStroke.setAttribute("x1", String(centerX + 3));
+    hintSecondStroke.setAttribute("y1", String(centerY - 3));
+    hintSecondStroke.setAttribute("x2", String(centerX - 3));
+    hintSecondStroke.setAttribute("y2", String(centerY + 3));
+    hintMark.appendChild(hintFirstStroke);
+    hintMark.appendChild(hintSecondStroke);
+    layer.appendChild(hintMark);
+
     const target = document.createElementNS("http://www.w3.org/2000/svg", "line");
     target.setAttribute("class", "fences-edge-hit-target");
     target.setAttribute("x1", String(x1));
@@ -59,6 +96,7 @@
 
     const stateLabels = ["no line or mark", "black line", "red X"];
     let state = 0;
+    let disabled = false;
 
     function updateState(nextState) {
       state = nextState;
@@ -68,8 +106,27 @@
     }
 
     function advanceState() {
+      if (disabled) return;
       updateState((state + 1) % stateLabels.length);
       onStateChange(state);
+    }
+
+    function setDisabled(nextDisabled) {
+      disabled = nextDisabled;
+      target.setAttribute("aria-disabled", String(disabled));
+      target.setAttribute("tabindex", disabled ? "-1" : "0");
+      target.setAttribute("pointer-events", disabled ? "none" : "stroke");
+    }
+
+    function clearHint() {
+      hintLine.setAttribute("visibility", "hidden");
+      hintMark.setAttribute("visibility", "hidden");
+    }
+
+    function showHint(value) {
+      clearHint();
+      if (value === 1) hintLine.setAttribute("visibility", "visible");
+      else hintMark.setAttribute("visibility", "visible");
     }
 
     target.addEventListener("click", advanceState);
@@ -80,6 +137,8 @@
       }
     });
     updateState(state);
+    setDisabled(false);
+    return { clearHint, label, setDisabled, showHint };
   }
 
   function addEdgeControls(board) {
@@ -103,10 +162,19 @@
 
     const clues = JSON.parse(board.getAttribute("data-puzzle-signature"));
     const edgeStates = new Array(2 * gridSize * (gridSize + 1)).fill(0);
+    const edgeControls = [];
+    function clearHints() {
+      edgeControls.forEach((control) => control.clearHint());
+    }
+
     let edgeIndex = 0;
     const updateSolvedState = (index, state) => {
+      clearHints();
       edgeStates[index] = state;
-      boardContainer.classList.toggle("solved", isPuzzleSolved(edgeStates, clues, gridSize));
+      const solved = isPuzzleSolved(edgeStates, clues, gridSize);
+      boardContainer.classList.toggle("solved", solved);
+      edgeControls.forEach((control) => control.setDisabled(solved));
+      statusElement.textContent = solved ? "Puzzle solved!" : instructions;
     };
 
     for (let row = 0; row <= gridSize; row += 1) {
@@ -116,14 +184,16 @@
         const x2 = x1 + cellSize;
         const currentEdgeIndex = edgeIndex;
         edgeIndex += 1;
-        addEdgeControl(
-          layer,
-          x1,
-          y,
-          x2,
-          y,
-          `Horizontal edge on dot row ${row + 1}, between columns ${column + 1} and ${column + 2}`,
-          (state) => updateSolvedState(currentEdgeIndex, state)
+        edgeControls.push(
+          addEdgeControl(
+            layer,
+            x1,
+            y,
+            x2,
+            y,
+            `Horizontal edge on dot row ${row + 1}, between columns ${column + 1} and ${column + 2}`,
+            (state) => updateSolvedState(currentEdgeIndex, state)
+          )
         );
       }
     }
@@ -135,17 +205,21 @@
         const y2 = y1 + cellSize;
         const currentEdgeIndex = edgeIndex;
         edgeIndex += 1;
-        addEdgeControl(
-          layer,
-          x,
-          y1,
-          x,
-          y2,
-          `Vertical edge on dot column ${column + 1}, between rows ${row + 1} and ${row + 2}`,
-          (state) => updateSolvedState(currentEdgeIndex, state)
+        edgeControls.push(
+          addEdgeControl(
+            layer,
+            x,
+            y1,
+            x,
+            y2,
+            `Vertical edge on dot column ${column + 1}, between rows ${row + 1} and ${row + 2}`,
+            (state) => updateSolvedState(currentEdgeIndex, state)
+          )
         );
       }
     }
+
+    return { clearHints, clues, edgeControls, edgeStates, gridSize };
   }
 
   function isPuzzleSolved(edgeStates, clues, size) {
@@ -220,6 +294,9 @@
   }
 
   function renderPuzzle() {
+    activePuzzle = null;
+    hintButton.disabled = true;
+    newPuzzleButton.disabled = true;
     boardContainer.replaceChildren();
     boardContainer.classList.remove("solved");
     statusElement.textContent = "Generating a new puzzle...";
@@ -244,18 +321,50 @@
         throw new Error("Generated Fences puzzle was not unique.");
       }
 
-      addEdgeControls(board);
+      const puzzle = addEdgeControls(board);
       usedPuzzleSignatures.add(signature);
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(usedPuzzleSignatures)));
       boardContainer.appendChild(board);
-      statusElement.textContent =
-        "Tap between dots to cycle from no mark, to a black line, to a red X, then back to no mark. Numbers show the required filled edges.";
+      activePuzzle = puzzle;
+      hintButton.disabled = false;
+      newPuzzleButton.disabled = false;
+      statusElement.textContent = instructions;
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
+      newPuzzleButton.disabled = false;
       statusElement.textContent = `Unable to generate a unique puzzle: ${reason}`;
     }
   }
 
+  function showHint() {
+    if (!activePuzzle) return;
+    activePuzzle.clearHints();
+    if (boardContainer.classList.contains("solved")) {
+      statusElement.textContent = "Puzzle already solved.";
+      return;
+    }
+
+    const deduction = window.FencesSolver.getNextDeduction(
+      activePuzzle.clues,
+      difficultySelect.value,
+      activePuzzle.edgeStates
+    );
+    if (!deduction) {
+      statusElement.textContent = "No logical move is available from the current markings.";
+      return;
+    }
+
+    const control = activePuzzle.edgeControls[deduction.edge];
+    if (!control) {
+      throw new Error("Fences hint edge was not found.");
+    }
+    control.showHint(deduction.value);
+    const move = deduction.value === 1 ? "a line" : "an X";
+    statusElement.textContent = `Hint (${deduction.method}): Add ${move} to the ${control.label}.`;
+  }
+
   difficultySelect.addEventListener("change", renderPuzzle);
+  hintButton.addEventListener("click", showHint);
+  newPuzzleButton.addEventListener("click", renderPuzzle);
   renderPuzzle();
 })();

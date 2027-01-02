@@ -11,22 +11,37 @@
       <header class="game-header">
         <div>
           <div class="game-kicker">
-            <a class="home-button" href="../Main/index.html">Home</a>
+            <a class="home-button" href="../index.html">Home</a>
             <p class="eyebrow">Game in development</p>
           </div>
           <h1 id="fences-title">Fences</h1>
         </div>
       </header>
       <section id="fences-game" aria-labelledby="fences-title">
-        <label class="fences-difficulty-label" for="fences-difficulty">Difficulty</label>
-        <select id="fences-difficulty">
-          <option value="normal">Normal</option>
-          <option value="hard">Hard</option>
-        </select>
-        <div id="fences-board" class="fences-board"></div>
-        <p id="fences-status" role="status" aria-live="polite">
-          Generating a new puzzle...
-        </p>
+        <aside class="fences-rules" aria-labelledby="fences-rules-title">
+          <h2 id="fences-rules-title">Rules</h2>
+          <ol>
+            <li>
+              Form one continuous line through the lattice of dots, with no branches, dead ends, or separate loops.
+            </li>
+            <li>The number in a square signifies how many of its edges form part of the loop.</li>
+          </ol>
+        </aside>
+        <div class="fences-play-area">
+          <label class="fences-difficulty-label" for="fences-difficulty">Difficulty</label>
+          <select id="fences-difficulty">
+            <option value="normal">Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+          <div class="fences-actions">
+            <button id="fences-hint-button" type="button">Hint</button>
+            <button id="fences-new-puzzle-button" type="button">New Puzzle</button>
+          </div>
+          <div id="fences-board" class="fences-board"></div>
+          <p id="fences-status" role="status" aria-live="polite">
+            Generating a new puzzle...
+          </p>
+        </div>
       </section>
     </main>
     <script src="fences_solver.js"></script>
